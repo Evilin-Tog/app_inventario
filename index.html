@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplicativo Coletor - AppInventário Premium</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            /* Cores Mobile Premium */
+            --bg-dark: #0f172a;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            
+            --primary: #4f46e5;
+            --primary-light: #818cf8;
+            --primary-dark: #3730a3;
+            
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            
+            --border: #e2e8f0;
+            
+            /* Feedback Colors */
+            --success: #10b981;
+            --success-bg: #ecfdf5;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --warning: #f59e0b;
+            --warning-bg: #fffbeb;
+            --info: #3b82f6;
+            --info-bg: #eff6ff;
+
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 12px 24px rgba(0,0,0,0.12);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background-color: var(--bg-dark);
+            background-image: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+
+        /* Container simulando smartphone */
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 850px;
+            max-height: 100%;
+            background-color: var(--surface-alt);
+            border-radius: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            overflow: hidden;
+            position: relative;
+            border: 8px solid #1e293b;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 90%;
+        }
+        .toast {
+            background: var(--surface);
+            padding: 16px 20px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--text-main);
+            animation: slideDownToast 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            border: 1px solid var(--border);
+        }
+        .toast.success { border-left: 5px solid var(--success); }
+        .toast.warning { border-left: 5px solid var(--warning); }
+        
+        @keyframes slideDownToast {
+            from { opacity: 0; transform: translateY(-30px) scale(0.9); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Dynamic Island / Status Bar Fake */
+        .status-bar {
+            background-color: var(--surface);
+            padding: 14px 24px 10px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+            z-index: 50;
+        }
+        .status-bar .island {
+            width: 100px;
+            height: 24px;
+            background: #000;
+            border-radius: 20px;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: 10px;
+        }
+
+        /* Header App */
+        .app-header {
+            background-color: var(--surface);
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow-sm);
+            z-index: 40;
+            position: relative;
+        }
+        .app-header-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .app-header-title i { color: var(--primary); }
+
+        .app-screen {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            background: var(--surface-alt);
+            padding-bottom: 30px;
+            animation: fadeIn 0.3s ease;
+        }
+        .app-screen.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tela Inicial / Login */
+        .hero-section {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            padding: 50px 24px 60px 24px;
+            text-align: center;
+            color: white;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            margin-bottom: -30px;
+        }
+        .logo-sphere {
+            width: 80px; height: 80px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            margin: 0 auto 16px auto;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.4);
+            font-size: 32px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        .select-container {
+            background: var(--surface);
+            margin: 0 24px;
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            position: relative;
+        }
+
+        .dropdown-title { font-size: 14px; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .app-select {
+            width: 100%;
+            padding: 16px;
+            background: var(--surface-alt);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            outline: none;
+            appearance: none;
+            margin-bottom: 20px;
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px top 50%;
+            background-size: 12px auto;
+        }
+        .app-select:focus { border-color: var(--primary); }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            font-size: 16px;
+            font-weight: 800;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-primary { background: var(--primary-gradient); color: white; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-success { background: var(--success); color: white; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
+
+        .btn-reset-demo {
+            background: transparent;
+            border: 2px dashed #cbd5e1;
+            color: var(--text-muted);
+            padding: 12px;
+            width: 100%;
+            border-radius: var(--radius-md);
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 24px;
+            cursor: pointer;
+        }
+
+        /* Navbar de Voltar */
+        .back-nav {
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            color: var(--primary);
+            cursor: pointer;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .back-nav i { font-size: 18px; }
+
+        /* Cabeçalhos de Seção (Listas) */
+        .section-header { padding: 24px 24px 16px 24px; }
+        .section-tag { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; }
+        .tag-blue { background: var(--info-bg); color: var(--info); }
+        .tag-red { background: var(--danger-bg); color: var(--danger); }
+        .tag-yellow { background: var(--warning-bg); color: #b45309; }
+        
+        .section-title { font-size: 22px; font-weight: 800; color: var(--text-main); margin-bottom: 4px; line-height: 1.2; }
+        .section-subtitle { font-size: 14px; color: var(--text-muted); font-weight: 500; }
+
+        /* Progresso Operador Box */
+        .operator-progress-box {
+            background: var(--surface);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            margin: 0 24px 16px 24px;
+        }
+        .op-prog-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        .op-prog-header .counter { color: var(--primary); font-size: 13px; }
+        .progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary-gradient); border-radius: 10px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* Cards de Lista (Posições/Materiais) */
+        .list-container { padding: 0 24px; display: flex; flex-direction: column; gap: 12px; }
+        
+        .item-card {
+            background: var(--surface);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .item-card.done {
+            opacity: 0.6;
+            background: var(--surface-alt);
+        }
+        .item-card.done .item-icon { background: var(--success-bg); color: var(--success); }
+        .item-card.done .item-icon i::before { content: "\f00c"; } /* Muda icone para check */
+
+        .item-card:active { transform: scale(0.98); background: var(--surface-alt); }
+        
+        .item-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: 0.3s; }
+        .icon-blue { background: var(--info-bg); color: var(--info); }
+        .icon-green { background: var(--success-bg); color: var(--success); }
+        .icon-yellow { background: var(--warning-bg); color: #d97706; }
+
+        .item-details { flex: 1; margin: 0 12px; }
+        .item-lbl { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
+        .item-val { font-size: 16px; font-weight: 800; color: var(--text-main); }
+        .item-desc { font-size: 13px; color: var(--text-muted); margin-top: 4px; line-height: 1.3; }
+
+        /* Formulário de Contagem (O Coração do App) */
+        .form-screen { padding: 24px; }
+        .form-header-card {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        .form-header-card .h-item { font-size: 20px; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+        .form-header-card .h-ctx { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 8px; }
+        .input-large {
+            width: 100%; padding: 16px; border: 2px solid var(--border); border-radius: var(--radius-md); font-size: 18px; font-weight: 700; color: var(--text-main); transition: 0.2s; outline: none; background: var(--surface); text-align: center;
+        }
+        .input-large:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); }
+        
+        .input-std {
+            width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--text-main); outline: none; background: var(--surface);
+        }
+        .input-std:focus { border-color: var(--primary); }
+
+        /* Caixa Perecíveis */
+        .box-perecivel {
+            background: #fff1f2;
+            border: 2px solid #fecdd3;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            margin-bottom: 24px;
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        .box-perecivel label { color: #be123c; }
+        .box-perecivel .input-std { border-color: #fda4af; }
+        .box-perecivel .input-std:focus { border-color: #e11d48; box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.1); }
+        
+        /* Switch de Não Conformidade */
+        .toggle-nc-card {
+            background: var(--surface);
+            border: 2px solid var(--border);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            transition: 0.3s;
+        }
+        .toggle-nc-card.active { border-color: var(--danger); background: var(--danger-bg); }
+        .nc-label { font-size: 14px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+        .toggle-nc-card.active .nc-label { color: var(--danger); }
+
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 30px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: var(--danger); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* Bloco NC */
+        .box-nc {
+            background: var(--danger-bg);
+            border: 2px solid #fca5a5;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            margin-bottom: 24px;
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        .box-nc label { color: #991b1b; }
+        .box-nc .input-std, .box-nc select { border-color: #fca5a5; }
+
+        .fixed-bottom { position: sticky; bottom: 0; padding: 16px 24px 30px 24px; background: linear-gradient(to top, var(--surface-alt) 70%, transparent); }
+
+    
+        .btn-start-green { 
+            background: #ffffff; 
+            color: var(--success); 
+            font-size: 17px; 
+            font-weight: 800;
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.25); 
+            border: 2px solid var(--success); 
+            letter-spacing: 0.5px;
+        }
+        .btn-start-green:active { transform: scale(0.98); background: var(--success-bg); }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Toast Container (Absolute over app) -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <!-- Status Bar Fake -->
+        <div class="status-bar">
+            <span>16:41</span>
+            <div class="island"></div>
+            <div style="display:flex; gap: 5px; color: var(--text-main);">
+                <i class="fa-solid fa-signal"></i>
+                <i class="fa-solid fa-wifi"></i>
+                <i class="fa-solid fa-battery-full"></i>
+            </div>
+        </div>
+
+        <div class="app-header">
+            <div class="app-header-title">
+                <i class="fa-solid fa-layer-group"></i> Pierserv<span style="font-weight: 300;">WMS</span>
+            </div>
+            <div style="color: var(--success); font-size: 12px; font-weight: 800;"><i class="fa-solid fa-bolt"></i> ON</div>
+        </div>
+
+        <!-- TELA 1: SELEÇÃO -->
+        <div id="screen-select" class="app-screen active" style="padding: 0;">
+            <div class="hero-section">
+                <div class="logo-sphere"><i class="fa-solid fa-qrcode"></i></div>
+                <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 8px;">Área do Operador</h2>
+                <p style="font-size: 13px; opacity: 0.9; font-weight: 500;">Selecione sua carga de trabalho</p>
+            </div>
+
+            <div class="select-container">
+                <div class="dropdown-title">Fila de Inventários</div>
+                <select id="app-dropdown-inv" class="app-select"></select>
+                
+                <button class="btn btn-start-green" onclick="abrirInventarioSelecionado()">
+                    <i class="fa-solid fa-play"></i> INICIAR
+                </button>
+            </div>
+
+            <div style="padding: 0 24px;">
+                <button class="btn-reset-demo" onclick="resetarDadosDemo()">
+                    <i class="fa-solid fa-rotate-right"></i> RESETAR MODO DEMONSTRAÇÃO
+                </button>
+            </div>
+        </div>
+
+        <!-- TELA 2: LISTA POSIÇÃO VAZIA -->
+        <div id="screen-vazia" class="app-screen" style="padding: 0;">
+            <div class="back-nav" onclick="voltarParaSelecao()"><i class="fa-solid fa-chevron-left"></i> Trocar Inventário</div>
+            
+            <div class="section-header">
+                <div class="section-tag tag-blue">Auditoria Estrutural</div>
+                <div class="section-title">Posição Vazia</div>
+                <div class="section-subtitle">Valide se as posições estão livres</div>
+            </div>
+
+            <!-- PROGRESSO DO OPERADOR -->
+            <div class="operator-progress-box">
+                <div class="op-prog-header">
+                    <span>SEU PROGRESSO NESTE LOTE</span>
+                    <span class="counter"><span class="op-done">0</span> / <span class="op-total">0</span> Itens</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill op-bar" style="width: 0%;"></div></div>
+            </div>
+
+            <div class="list-container" id="list-vazia">
+                <div class="item-card" onclick="irParaContagem('XX - 11 - 4', 'Posição Vazia', this)">
+                    <div class="item-icon icon-blue"><i class="fa-solid fa-cube"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Localização</div>
+                        <div class="item-val">XX - 11 - 4</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color: var(--border);"></i>
+                </div>
+                <div class="item-card" onclick="irParaContagem('YY - 5 - 4', 'Posição Vazia', this)">
+                    <div class="item-icon icon-blue"><i class="fa-solid fa-cube"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Localização</div>
+                        <div class="item-val">YY - 5 - 4</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color: var(--border);"></i>
+                </div>
+                <div class="item-card" onclick="irParaContagem('M - 10 - 1', 'Posição Vazia', this)">
+                    <div class="item-icon icon-blue"><i class="fa-solid fa-cube"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Localização</div>
+                        <div class="item-val">M - 10 - 1</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color: var(--border);"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- TELA 3: LISTA POR ENDEREÇO -->
+        <div id="screen-endereco" class="app-screen" style="padding: 0;">
+            <div class="back-nav" onclick="voltarParaSelecao()"><i class="fa-solid fa-chevron-left"></i> Trocar Inventário</div>
+            
+            <div class="section-header">
+                <div class="section-tag tag-red">Contagem Aberta</div>
+                <div class="section-title">Por Endereço</div>
+                <div class="section-subtitle" style="color: var(--primary); font-weight: 700; margin-top: 5px;">Posição: MM - 21 - 3</div>
+            </div>
+
+            <!-- PROGRESSO DO OPERADOR -->
+            <div class="operator-progress-box">
+                <div class="op-prog-header">
+                    <span>SEU PROGRESSO NESTE LOTE</span>
+                    <span class="counter"><span class="op-done">0</span> / <span class="op-total">0</span> Itens</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill op-bar" style="width: 0%;"></div></div>
+            </div>
+
+            <div style="padding: 0 24px 16px 24px;">
+                <div style="background: var(--surface); padding: 12px 16px; border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border);">
+                    <span style="font-size: 13px; font-weight: 700; color: var(--text-main);">Cadastrar SKU não listado?</span>
+                    <label class="switch">
+                        <input type="checkbox" onchange="alert('Inclusão externa de SKU liberada no endereço.')">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="list-container" id="list-endereco">
+                <div class="item-card" onclick="irParaContagem('SODMMK0046', 'Colher Arroz Arienzo 1,0 MM', this)">
+                    <div class="item-icon icon-green"><i class="fa-solid fa-box"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Material</div>
+                        <div class="item-val">SODMMK0046</div>
+                        <div class="item-desc">Colher Arroz Arienzo 1,0 MM x 33 cm</div>
+                    </div>
+                </div>
+                <div class="item-card" onclick="irParaContagem('SODMMK11157', 'Panela 1,0 MM x 32,5 cm', this)">
+                    <div class="item-icon icon-green"><i class="fa-solid fa-box"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Material</div>
+                        <div class="item-val">SODMMK11157</div>
+                        <div class="item-desc">Panela 1,0 MM x 32,5 cm</div>
+                    </div>
+                </div>
+                <div class="item-card" onclick="irParaContagem('SODMMK55432', 'Faca de Chef 8 Pol', this)">
+                    <div class="item-icon icon-green"><i class="fa-solid fa-box"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Material</div>
+                        <div class="item-val">SODMMK55432</div>
+                        <div class="item-desc">Faca de Chef 8 Pol Inox</div>
+                    </div>
+                </div>
+                <div class="item-card" onclick="irParaContagem('SODMMK99110', 'Tábua de Corte Bambu', this)">
+                    <div class="item-icon icon-green"><i class="fa-solid fa-box"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Material</div>
+                        <div class="item-val">SODMMK99110</div>
+                        <div class="item-desc">Tábua de Corte Bambu Grande</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TELA 4: LISTA POR SKU -->
+        <div id="screen-sku" class="app-screen" style="padding: 0;">
+            <div class="back-nav" onclick="voltarParaSelecao()"><i class="fa-solid fa-chevron-left"></i> Trocar Inventário</div>
+            
+            <div class="section-header">
+                <div class="section-tag tag-yellow">Contagem Direcionada</div>
+                <div class="section-title">Por SKU Específico</div>
+                <div style="background: var(--surface); border: 2px solid #fde047; padding: 16px; border-radius: var(--radius-md); margin-top: 12px;">
+                    <div style="font-size: 18px; font-weight: 800; color: var(--text-main);">ISDMMK1326</div>
+                    <div style="font-size: 13px; color: var(--text-muted); font-weight: 500; margin-top: 4px;">Creme Facial 100 ml</div>
+                    <div style="display: inline-block; background: var(--danger-bg); color: var(--danger); padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; margin-top: 8px;">⚠️ MATERIAL PERECÍVEL</div>
+                </div>
+            </div>
+
+            <!-- PROGRESSO DO OPERADOR -->
+            <div class="operator-progress-box">
+                <div class="op-prog-header">
+                    <span>SEU PROGRESSO NESTE LOTE</span>
+                    <span class="counter"><span class="op-done">0</span> / <span class="op-total">0</span> Itens</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill op-bar" style="width: 0%;"></div></div>
+            </div>
+
+            <div class="list-container" id="list-sku">
+                <div style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: -4px;">Visitar Endereços:</div>
+                <div class="item-card" onclick="irParaContagem('AA - 21 - 1', 'Material: ISDMMK1326', this)">
+                    <div class="item-icon icon-yellow"><i class="fa-solid fa-location-dot"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Endereço</div>
+                        <div class="item-val">AA - 21 - 1</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color: var(--border);"></i>
+                </div>
+                <div class="item-card" onclick="irParaContagem('M - 11 - 2', 'Material: ISDMMK1326', this)">
+                    <div class="item-icon icon-yellow"><i class="fa-solid fa-location-dot"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Endereço</div>
+                        <div class="item-val">M - 11 - 2</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color: var(--border);"></i>
+                </div>
+                <div class="item-card" onclick="irParaContagem('K - 05 - 1', 'Material: ISDMMK1326', this)">
+                    <div class="item-icon icon-yellow"><i class="fa-solid fa-location-dot"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Endereço</div>
+                        <div class="item-val">K - 05 - 1</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color: var(--border);"></i>
+                </div>
+                <div class="item-card" onclick="irParaContagem('K - 05 - 2', 'Material: ISDMMK1326', this)">
+                    <div class="item-icon icon-yellow"><i class="fa-solid fa-location-dot"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Endereço</div>
+                        <div class="item-val">K - 05 - 2</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color: var(--border);"></i>
+                </div>
+                <div class="item-card" onclick="irParaContagem('Z - 10 - 4', 'Material: ISDMMK1326', this)">
+                    <div class="item-icon icon-yellow"><i class="fa-solid fa-location-dot"></i></div>
+                    <div class="item-details">
+                        <div class="item-lbl">Endereço</div>
+                        <div class="item-val">Z - 10 - 4</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color: var(--border);"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- TELA 5: FORMULÁRIO DE CONTAGEM -->
+        <div id="screen-counting-form" class="app-screen" style="padding: 0;">
+            <div class="back-nav" onclick="voltarParaListaOrigem()"><i class="fa-solid fa-chevron-left"></i> Voltar</div>
+            
+            <div class="form-screen">
+                <div class="form-header-card">
+                    <div class="h-item" id="txt-item-alvo">Item / Posição</div>
+                    <div class="h-ctx" id="txt-contexto-alvo">Contexto</div>
+                </div>
+
+                <!-- Input Dinâmico para Posição Vazia -->
+                <div class="form-group" id="box-vazia-sku-input" style="display: none;">
+                    <label><i class="fa-solid fa-barcode"></i> SKU Encontrado (Obrigatório)</label>
+                    <input type="text" class="input-large" id="input-vazia-sku" placeholder="Bipe ou digite o SKU" oninput="analisarInclusaoSkuDinamico(this.value)">
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fa-solid fa-calculator"></i> Quantidade Apurada</label>
+                    <input type="number" class="input-large" id="input-qtd-física" placeholder="0" style="font-size: 28px; height: 70px;">
+                </div>
+
+                <!-- Bloco Perecíveis -->
+                <div id="box-perecivel-rastreabilidade" class="box-perecivel">
+                    <div style="font-size: 12px; font-weight: 800; color: #be123c; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-triangle-exclamation"></i> DADOS DE RASTREABILIDADE
+                    </div>
+                    <div class="form-group">
+                        <label>Número do Lote *</label>
+                        <input type="text" class="input-std" id="input-lote-rastreio" placeholder="Ex: LT-2026A">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Data de Validade *</label>
+                        <input type="date" class="input-std" id="input-validade-rastreio">
+                    </div>
+                </div>
+
+                <!-- Switch NC -->
+                <div class="toggle-nc-card" id="card-toggle-nc">
+                    <div class="nc-label"><i class="fa-solid fa-triangle-exclamation"></i> Divergência / Avaria?</div>
+                    <label class="switch">
+                        <input type="checkbox" id="chk-nc" onchange="toggleNCView()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <!-- Bloco NC -->
+                <div id="nc-block-container" class="box-nc">
+                    <div class="form-group">
+                        <label>Motivo da Divergência (NC)</label>
+                        <select id="select-nc-motivo" class="input-std">
+                            <option value="Avaria">Material Danificado / Avariado</option>
+                            <option value="Validade">Vencimento do Produto</option>
+                            <option value="Troca">Código Trocado no Endereço</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Qtd. Afetada (Apenas a Danificada)</label>
+                        <input type="number" class="input-std" id="input-qtd-nc" placeholder="Ex: 2">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botão Fixo Embaixo -->
+            <div class="fixed-bottom">
+                <button class="btn btn-success" onclick="finalizarItemBPMN()" style="height: 60px; font-size: 18px; box-shadow: 0 10px 20px rgba(16, 185, 129, 0.4);">
+                    <i class="fa-solid fa-check"></i> Salvar Contagem
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentInvId = "";
+        let currentItem = "";
+        let currentContext = "";
+        let currentCardElement = null; // Para pintar de verde a linha após bipar
+
+        // Variáveis de Progresso
+        let operTaskTotal = 0;
+        let operTaskDone = 0;
+
+        // Regra de Negócio: Skus que acionam bloco de validade
+        const listaSkusPereciveis = ["ISDMMK1326"];
+
+        // IDs amarrados com os gerados no painel
+        const defaultData = [
+            { id: "HYP-IR-01", type: "Por SKU", scope: "SKU: ISDMMK1326 (5 Endereços)", date: "10/07/2026", status: "Disponível no App" },
+            { id: "MDB-IPE-05", type: "Por Endereço", scope: "Endereço: MM - 21 - 3 (4 Materiais)", date: "25/06/2026", status: "Disponível no App" },
+            { id: "COT-IC-02", type: "Por Posição Vazia", scope: "Setor XX, YY, M (3 Endereços)", date: "15/07/2026", status: "Disponível no App" }
+        ];
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            let icon = type === 'warning' ? '<i class="fa-solid fa-triangle-exclamation" style="color:var(--warning); font-size: 16px;"></i>' : '<i class="fa-solid fa-circle-check" style="color:var(--success); font-size: 16px;"></i>';
+            toast.innerHTML = `${icon} <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-20px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function carregarListaDropdown() {
+            let data = localStorage.getItem('inventarios_dados_coletor_v3');
+            if(!data) {
+                localStorage.setItem('inventarios_dados_coletor_v3', JSON.stringify(defaultData));
+                data = JSON.stringify(defaultData);
+            }
+            const list = JSON.parse(data);
+            const select = document.getElementById('app-dropdown-inv');
+            select.innerHTML = "<option value=''>Selecione uma tarefa...</option>";
+
+            list.forEach(item => {
+                let opt = document.createElement('option');
+                opt.value = item.id;
+                let tagStatus = item.status === "Concluído" ? " [✔ Finalizado]" : "";
+                opt.innerText = item.id + " (" + item.type + ")" + tagStatus;
+                select.appendChild(opt);
+            });
+        }
+
+        function mudarTela(screenId) {
+            document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function atualizarUIProgresso() {
+            // Conta os itens na tela base para simular a carga alocada ao operador
+            let activeListContainer;
+            if(currentInvId === "HYP-IR-01") activeListContainer = document.getElementById('list-sku');
+            else if(currentInvId === "MDB-IPE-05") activeListContainer = document.getElementById('list-endereco');
+            else activeListContainer = document.getElementById('list-vazia');
+            
+            // Se for a primeira vez carregando, conta as divs reais da tela
+            if(operTaskTotal === 0 && activeListContainer) {
+                operTaskTotal = activeListContainer.querySelectorAll('.item-card').length;
+                operTaskDone = activeListContainer.querySelectorAll('.item-card.done').length;
+            }
+
+            // Atualiza todos os labels de progresso da UI
+            document.querySelectorAll('.op-total').forEach(el => el.innerText = operTaskTotal);
+            document.querySelectorAll('.op-done').forEach(el => el.innerText = operTaskDone);
+            
+            let pct = operTaskTotal > 0 ? (operTaskDone / operTaskTotal) * 100 : 0;
+            document.querySelectorAll('.op-bar').forEach(el => el.style.width = pct + '%');
+        }
+
+        function abrirInventarioSelecionado() {
+            const select = document.getElementById('app-dropdown-inv');
+            currentInvId = select.value;
+            if(!currentInvId) return alert("Selecione um inventário para iniciar.");
+
+            let data = JSON.parse(localStorage.getItem('inventarios_dados_coletor_v3'));
+            let itemIndex = data.findIndex(i => i.id === currentInvId);
+            
+            if(itemIndex > -1) {
+                data[itemIndex].status = "Em Contagem";
+                localStorage.setItem('inventarios_dados_coletor_v3', JSON.stringify(data));
+
+                // Reseta a contagem de simulação ao abrir um lote novo
+                operTaskTotal = 0; 
+                operTaskDone = 0;
+
+                if(data[itemIndex].type.includes("Vazia")) {
+                    mudarTela('screen-vazia');
+                } else if(data[itemIndex].type.includes("Endereço")) {
+                    mudarTela('screen-endereco');
+                } else {
+                    mudarTela('screen-sku');
+                }
+                
+                atualizarUIProgresso();
+            }
+        }
+
+        function voltarParaSelecao() {
+            carregarListaDropdown();
+            mudarTela('screen-select');
+        }
+
+        function irParaContagem(item, contexto, elementHtml) {
+            currentItem = item;
+            currentContext = contexto;
+            currentCardElement = elementHtml;
+
+            document.getElementById('txt-item-alvo').innerText = item;
+            document.getElementById('txt-contexto-alvo').innerText = contexto;
+
+            // Reset Form
+            document.getElementById('input-qtd-física').value = "";
+            document.getElementById('input-vazia-sku').value = "";
+            document.getElementById('input-lote-rastreio').value = "";
+            document.getElementById('input-validade-rastreio').value = "";
+            document.getElementById('chk-nc').checked = false;
+            toggleNCView(); // atualiza interface do switch
+
+            // Logic 1: Vazia
+            if (contexto === "Posição Vazia") {
+                document.getElementById('box-vazia-sku-input').style.display = "block";
+            } else {
+                document.getElementById('box-vazia-sku-input').style.display = "none";
+            }
+
+            // Logic 2: Perecível inicial
+            let ehPerecivel = listaSkusPereciveis.includes(item) || contexto.includes("ISDMMK1326");
+            document.getElementById('box-perecivel-rastreabilidade').style.display = ehPerecivel ? "block" : "none";
+
+            mudarTela('screen-counting-form');
+        }
+
+        function analisarInclusaoSkuDinamico(skuDigitado) {
+            let skuFormatado = skuDigitado.trim();
+            if (listaSkusPereciveis.includes(skuFormatado)) {
+                document.getElementById('box-perecivel-rastreabilidade').style.display = "block";
+            } else {
+                if (!listaSkusPereciveis.includes(currentItem) && !currentContext.includes("ISDMMK1326")) {
+                    document.getElementById('box-perecivel-rastreabilidade').style.display = "none";
+                }
+            }
+        }
+
+        function toggleNCView() {
+            const isChecked = document.getElementById('chk-nc').checked;
+            document.getElementById('nc-block-container').style.display = isChecked ? 'block' : 'none';
+            
+            // Muda cor do card do toggle para feedback visual
+            const toggleCard = document.getElementById('card-toggle-nc');
+            if(isChecked) {
+                toggleCard.classList.add('active');
+            } else {
+                toggleCard.classList.remove('active');
+            }
+        }
+
+        function voltarParaListaOrigem() {
+            if (currentContext === "Posição Vazia") mudarTela('screen-vazia');
+            else if (currentContext.includes("Material")) mudarTela('screen-sku');
+            else mudarTela('screen-endereco');
+        }
+
+        function finalizarItemBPMN() {
+            const qtd = document.getElementById('input-qtd-física').value;
+            if(qtd === "") return alert("Digite a quantidade observada.");
+
+            let skuFinalContado = currentItem;
+
+            if (currentContext === "Posição Vazia") {
+                skuFinalContado = document.getElementById('input-vazia-sku').value.trim();
+                if (qtd > 0 && !skuFinalContado) {
+                    return alert("⚠️ Obrigatório informar qual SKU foi encontrado nesta Posição Vazia.");
+                }
+            }
+
+            let itemEhPerecivel = listaSkusPereciveis.includes(currentItem) || currentContext.includes("ISDMMK1326") || listaSkusPereciveis.includes(skuFinalContado);
+            let loteInformado = "";
+            let validadeInformada = "";
+
+            if (itemEhPerecivel) {
+                loteInformado = document.getElementById('input-lote-rastreio').value.trim();
+                validadeInformada = document.getElementById('input-validade-rastreio').value;
+                if (!loteInformado || !validadeInformada) {
+                    return alert("⚠️ Produto Perecível: Lote e Validade são obrigatórios.");
+                }
+            }
+
+            // Simula uma regra de divergência no sistema central (para gerar a Notificação da 2ª Contagem)
+            // Se a quantidade digitada for diferente de 10 (exemplo lúdico), joga o alerta.
+            let foiParaSegundaContagem = (parseInt(qtd) !== 10 && parseInt(qtd) !== 0);
+
+            // Marca o item na tela como feito
+            if(currentCardElement && !currentCardElement.classList.contains('done')) {
+                currentCardElement.classList.add('done');
+                operTaskDone++;
+                atualizarUIProgresso();
+            }
+
+            // Exibe a notificação Babadeira apropriada
+            if(foiParaSegundaContagem) {
+                showToast(`Salvo! Ocorreu divergência e o sistema abriu a 2ª Contagem.`, 'warning');
+            } else {
+                showToast(`Contagem salva com sucesso e acurada!`, 'success');
+            }
+
+            // Verifica se terminou o lote
+            if(operTaskDone === operTaskTotal && operTaskTotal > 0) {
+                // Atualiza MOCK status
+                let data = JSON.parse(localStorage.getItem('inventarios_dados_coletor_v3'));
+                let idx = data.findIndex(i => i.id === currentInvId);
+                if(idx > -1) {
+                    data[idx].status = "Concluído";
+                    localStorage.setItem('inventarios_dados_coletor_v3', JSON.stringify(data));
+                }
+                
+                setTimeout(() => {
+                    alert("🎉 Lote Concluído! Você finalizou todos os itens programados.");
+                    voltarParaSelecao();
+                }, 800);
+            } else {
+                voltarParaListaOrigem();
+            }
+        }
+
+        function resetarDadosDemo() {
+            localStorage.removeItem('inventarios_dados_coletor_v3');
+            
+            // Limpa as marcações visuais de feito
+            document.querySelectorAll('.item-card').forEach(el => el.classList.remove('done'));
+            operTaskTotal = 0;
+            operTaskDone = 0;
+
+            carregarListaDropdown();
+            alert("Aplicativo reiniciado para demonstração. O progresso foi zerado.");
+        }
+
+        // Inicia o app
+        window.onload = carregarListaDropdown;
+    </script>
+</body>
+</html>
